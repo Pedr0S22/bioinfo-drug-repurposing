@@ -1,0 +1,52 @@
+{
+  "best_params": {
+    "knn_tanimoto": {
+      "fp_type": "FCFP4",
+      "k": 12,
+      "weighting": "distance"
+    },
+    "tanimoto_svm": {
+      "fp_type": "ECFP4+FCFP4",
+      "C": 2.3197742311337715,
+      "class_weight": "balanced"
+    },
+    "rf": {
+      "feature_set": "ECFP4+RDKit2D_Pruned",
+      "n_estimators": 300,
+      "max_depth": null,
+      "min_samples_leaf": 1,
+      "max_features": 0.05,
+      "class_weight": "balanced"
+    },
+    "xgboost": {
+      "feature_set": "ECFP4+RDKit2D_Pruned",
+      "n_estimators": 400,
+      "max_depth": 6,
+      "learning_rate": 0.08702608403067917,
+      "subsample": 0.777082754386962,
+      "colsample_bytree": 0.48776773339750756,
+      "min_child_weight": 1.68404726252967,
+      "reg_alpha": 0.5130303531906861,
+      "reg_lambda": 4.249886615940944,
+      "scale_pos_weight": 0.6216822429906542
+    },
+    "chemberta_mlp": {
+      "use_rdkit2d": true,
+      "n_hidden_layers": 1,
+      "hidden_dim": 64,
+      "dropout": 0.2771767375532726,
+      "lr": 0.0011555535383330462,
+      "weight_decay": 0.08383815602443724,
+      "batch_size": 64,
+      "use_pos_weight": true
+    }
+  },
+  "chemberta_median_epochs": 25,
+  "timings_sec": {
+    "knn_tanimoto": 6.6,
+    "tanimoto_svm": 27.3,
+    "rf": 238.8,
+    "xgboost": 660.9,
+    "chemberta_mlp": 449.7
+  }
+}

@@ -1,6 +1,6 @@
 [project]
 name = "bioinfo-drug-repurposing"
-version = "0.1.0"
+version = "0.2.0"
 description = "Bioinformatics Project 7: Repurposing approved drugs against one target using ligand-based models."
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
@@ -11,21 +11,27 @@ dependencies = [
     "nbclient>=0.10.0",
     "nbformat>=5.10.4",
     "numpy>=1.26.4",
+    "openpyxl>=3.1.5",
+    "optuna>=4.0.0",
     "pandas>=2.2.2",
     "rdkit>=2024.3.5",
     "requests>=2.32.3",
     "scikit-learn>=1.5.1",
     "scipy>=1.13.1",
     "seaborn>=0.13.2",
+    "torch>=2.6.0",
     "tqdm>=4.66.4",
+    "transformers>=4.44.0",
+    "xgboost>=2.1.0",
 ]
 
-[project.optional-dependencies]
-week2 = [
-    "xgboost>=2.1.0",
-    "transformers>=4.44.0",
-    "torch>=2.4.0",
-]
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu126" }
 
 [build-system]
 requires = ["hatchling"]
