@@ -5,7 +5,7 @@ import pandas as pd
 
 from bioinfo_repurposing.curation import curate_activity, largest_fragment_smiles
 from bioinfo_repurposing.features import murcko_scaffold, scaffold_split
-from bioinfo_repurposing.metrics import bedroc_score, enrichment_factor
+from bioinfo_repurposing.metrics import enrichment_factor
 
 
 def test_curate_activity_matches_assignment5() -> None:
@@ -34,17 +34,15 @@ def test_scaffold_split_no_shared_scaffolds() -> None:
     assert not (s_tr & s_te)
 
 
-def test_enrichment_factor_and_bedroc() -> None:
+def test_enrichment_factor() -> None:
     sc = np.array([-9.0, -8.5, -8.0, -7.5, -7.0, -6.5, -6.0, -5.5, -5.0, -4.5])
     act = np.array([1, 1, 0, 0, 1, 0, 0, 0, 0, 0])
     assert np.isclose(enrichment_factor(sc, act, 0.2, higher_is_better=False), 10.0 / 3.0)
     assert np.isclose(enrichment_factor(-sc, act, 0.2, higher_is_better=True), 10.0 / 3.0)
-    b = bedroc_score(-sc, act, alpha=20.0, higher_is_better=True)
-    assert 0.5 < b <= 1.0
 
 
 if __name__ == "__main__":
     test_curate_activity_matches_assignment5()
     test_scaffold_split_no_shared_scaffolds()
-    test_enrichment_factor_and_bedroc()
+    test_enrichment_factor()
     print("[OK] All Assignment 5 compatibility tests passed!")

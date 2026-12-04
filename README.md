@@ -36,7 +36,7 @@ bioinfo-drug-repurposing/
 │   ├── data_fetch.py                    # Open-access ChEMBL, Open Targets (GraphQL v4), RCSB PDB clients
 │   ├── curation.py                      # Assignment 5 Task A curation + censored inactive rescue + InChIKey14 leakage control
 │   ├── features.py                      # Assignment 5 Task B Bemis–Murcko scaffold_split, ECFP4, RDKit descriptors, Tanimoto AD
-│   ├── metrics.py                       # Assignment 5 Task C enrichment_factor + BEDROC20, ROC-AUC, PR-AUC, rank stats
+│   ├── metrics.py                       # Assignment 5 Task C enrichment_factor + ROC-AUC, PR-AUC, rank stats
 │   └── baselines.py                     # Classification & regression baselines + 3-tier leakage ablation
 ├── scripts/
 │   ├── screen_targets.py                # Live 13-target screening (Slide 13 targets + CDK2 & CDK9 verification)
@@ -63,9 +63,9 @@ bioinfo-drug-repurposing/
 - **Curated Data:** `9,882` raw ChEMBL binding `IC50` records → **`5,664`** unique exact-`pIC50` compounds (`5,613` leak-free) and **`4,338`** leak-free classification compounds (`2,095` Bemis–Murcko scaffolds, including `+585` rescued `> 10 µM` censored inactives).
 - **Approved Library:** `2,027` curated organic small-molecule approved drugs from ChEMBL (`max_phase = 4`), containing **`18`** matched AChE positive controls (`14/18` of which would have leaked into naive regression training).
 - **Leak-Free First Numbers (5 seeds):**
-  - **Max Tanimoto (ECFP4):** `ROC-AUC = 0.847` · `PR-AUC = 0.467` · `EF@1% = 48.26` · `EF@5% = 13.25` · `BEDROC20 = 0.654` · Median Rank `21 / 2,027` (`66.7%` in top 5%)
-  - **RF Classifier (ECFP4+Desc):** `ROC-AUC = 0.631` · `PR-AUC = 0.247` · `EF@1% = 27.88` · `EF@5% = 9.27` · `BEDROC20 = 0.426` (`46.7%` in top 5%)
-  - **RF Regressor (ECFP4+Desc):** `ROC-AUC = 0.613` · `PR-AUC = 0.200` · `EF@1% = 19.30` · `EF@5% = 7.07` · `BEDROC20 = 0.322` (`35.6%` in top 5%)
+  - **Max Tanimoto (ECFP4):** `ROC-AUC = 0.847` · `PR-AUC = 0.467` · `EF@1% = 48.26` · `EF@5% = 13.25` · Median Rank `21 / 2,027` (`66.7%` in top 5%)
+  - **RF Classifier (ECFP4+Desc):** `ROC-AUC = 0.631` · `PR-AUC = 0.247` · `EF@1% = 27.88` · `EF@5% = 9.27` (`46.7%` in top 5%)
+  - **RF Regressor (ECFP4+Desc):** `ROC-AUC = 0.613` · `PR-AUC = 0.200` · `EF@1% = 19.30` · `EF@5% = 7.07` (`35.6%` in top 5%)
   - **MolWt Control (size bias check):** `ROC-AUC = 0.378` · `EF@1% = 0.00` · `EF@5% = 0.00`
 
 See [docs/checkpoint1_summary.md](docs/checkpoint1_summary.md) for full tables, error analysis, group role split (`A/B/C/D`), and Plan B.

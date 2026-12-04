@@ -249,25 +249,17 @@ def build_nb02(target_symbol: str, target_name: str, chembl_id: str) -> nbf.Note
 
     cells = [
         nbf.v4.new_markdown_cell(
-            f"""# Checkpoint 1 · Notebook 02: Classification & Regression Baselines + Leakage Ablation
+            f"""# Checkpoint 1 · Notebook 02: Clean Baselines (Classification vs. Regression) & Leakage Ablation
 
 **Project 7 — Repurposing Approved Drugs Against `{target_symbol}` ({target_name}, `{chembl_id}`)**
 
-In this notebook we establish our **Checkpoint 1 baseline numbers** under both ligand-based formulations:
-1. **Binary Classification** (`pIC50 >= 6.0` active vs `<= 5.0` inactive + rescued `> 10 uM` censored inactives):
-   - **Max Tanimoto similarity (ECFP4)** to training actives (classic similarity baseline)
-   - **Logistic Regression (ECFP4)** (linear baseline)
-   - **Random Forest Classifier (ECFP4 + RDKit descriptors)**
-2. **Continuous `pIC50` Regression** (exact `=` IC50 records, reusing Assignment 5 Part 2/3):
-   - **Random Forest Regressor (ECFP4)**
-   - **Random Forest Regressor (RDKit descriptors)**
-   - **Random Forest Regressor (ECFP4 + RDKit descriptors)**
-3. **Controls & Ablations:**
-   - **Random split vs. Bemis–Murcko scaffold split** (`scaffold_split`, Assignment 5 Task B)
-   - **Trivial size control:** `MolWt` alone (Assignment 5 Q3b)
-   - **3-tier leakage ablation** on the approved-drug ranking:
-     - *Naive (leaky)* vs *Exact leak-free* vs *Strict analogue-free (`Tanimoto < 0.85`)*
-   - **Applicability Domain:** max ECFP4 Tanimoto similarity of each approved drug to training actives.
+In this notebook we establish our streamlined **Checkpoint 1 baseline comparison** across **4 focused methods**:
+1. **`Control: MolWt alone`** — trivial size-bias sanity check (Assignment 5 Q3b).
+2. **`Max Tanimoto (ECFP4)`** — classic 1-NN similarity baseline to training actives (zero ML hyperparameters).
+3. **`RF Classifier (ECFP4+Desc)`** — binary classification baseline (`pIC50 >= 6.0` active vs `<= 5.0` inactive + `+585` rescued `> 10 uM` censored inactives).
+4. **`RF Regressor (ECFP4+Desc)`** — continuous `pIC50` regression comparator (exact `=` IC50 only, Assignment 5 Part 3), kept specifically to test whether classification or regression gives stronger approved-drug enrichment before committing to one formulation in Checkpoint 2.
+
+All models are evaluated on **Random vs. Bemis–Murcko Scaffold splits** (`scaffold_split`, Assignment 5 Task B), a **3-tier leakage ablation** (*Naive* vs *Exact Leak-Free* vs *Strict `Tanimoto < 0.85`*), and **Applicability Domain** (`AD_max_tanimoto`).
 """
         ),
         nbf.v4.new_code_cell(
@@ -323,7 +315,7 @@ internal_reg = evaluate_internal_regression(df_reg_clean, seeds=SEEDS, test_frac
 print("=== Internal Classification (Random vs Bemis-Murcko Scaffold Split) ===")
 display(internal_clf.round(3))
 
-print("\\n=== Internal pIC50 Regression (Random vs Bemis-Murcko Scaffold Split) ===")
+print("\\n=== Internal pIC50 Regression Comparator (Random vs Bemis-Murcko Scaffold Split) ===")
 display(internal_reg.round(3))
 
 internal_clf.to_csv(PROC_DIR / f"{TARGET_LOW}_internal_clf_metrics.csv", index=False)
@@ -331,9 +323,9 @@ internal_reg.to_csv(PROC_DIR / f"{TARGET_LOW}_internal_reg_metrics.csv", index=F
 """
         ),
         nbf.v4.new_markdown_cell(
-            """## 2. Approved-Drug Ranking & 3-Tier Leakage Ablation
+            f"""## 2. Approved-Drug Ranking & 3-Tier Leakage Ablation
 
-We rank the entire curated approved small-molecule library and measure recovery of the known `{target_symbol}` approved drugs (`ROC_AUC`, `PR_AUC`, `EF@1%`, `EF@5%`, `BEDROC20`, median rank, and % in top 1% / top 5%) across all three leakage tiers:
+We rank the entire curated approved small-molecule library and measure recovery of the known `{target_symbol}` approved drugs (`ROC_AUC`, `PR_AUC`, `EF@1%`, `EF@5%`, median rank, and % in top 1% / top 5%) across all three leakage tiers:
 1. **Naive (leaky)**: approved drugs remain in ChEMBL training.
 2. **Leak-free (exact)**: all approved drugs removed from training by parent `InChIKey14` / canonical SMILES.
 3. **Strict (analogue-free)**: exact approved drugs **plus** any training molecule with ECFP4 `Tanimoto >= 0.85` to an approved drug removed.
@@ -355,7 +347,6 @@ cols_show = [
     "PR_AUC_mean",
     "EF@1%_mean",
     "EF@5%_mean",
-    "BEDROC20_mean",
     "median_rank_mean",
     "pct_in_top5_mean",
 ]
@@ -369,7 +360,7 @@ display(all_rank_res[cols_show].round(3))
         nbf.v4.new_markdown_cell(
             """## 3. Enrichment Curves, Leakage Inflation Plot & Top Ranked Approved Drugs
 
-We visualize (a) how much **data leakage inflates** `EF@5%` and `BEDROC20` across the three tiers, (b) cumulative enrichment curves for the leak-free baselines vs. `MolWt` control and random chance, and (c) inspect both the **recovered positive controls** and the **top non-approved repurposing candidates** alongside their **Applicability Domain** (`AD_max_tanimoto` to leak-free training actives).
+We visualize (a) how much **data leakage inflates** `EF@5%` across the three tiers, (b) cumulative enrichment curves for our leak-free baselines vs. `MolWt` control and random chance, and (c) inspect both the **recovered positive controls** and the **top non-approved repurposing candidates** alongside their **Applicability Domain** (`AD_max_tanimoto` to leak-free training actives).
 """
         ),
         nbf.v4.new_code_cell(
@@ -383,12 +374,11 @@ for mname, sc in scores_clean.items():
     safe_col = "score_" + mname.lower().replace(" ", "_").replace("(", "").replace(")", "").replace(":", "").replace("+", "_")
     approved_df[safe_col] = sc
 
-fig, axes = plt.subplots(1, 2, figsize=(13, 4.8))
+fig, axes = plt.subplots(1, 2, figsize=(13, 4.6))
 
 # Panel A: Leakage ablation on EF@5%
 plot_methods = [
     "Max Tanimoto (ECFP4)",
-    "Logistic Regression (ECFP4)",
     "RF Classifier (ECFP4+Desc)",
     "RF Regressor (ECFP4+Desc)",
     "Control: MolWt alone",
@@ -408,7 +398,6 @@ axes[1].plot([0, 100], [0, 100], color="#8a8984", ls="--", lw=1.0, label="Random
 
 curve_styles = [
     ("Max Tanimoto (ECFP4)", "#eb6834"),
-    ("Logistic Regression (ECFP4)", "#2a78d6"),
     ("RF Classifier (ECFP4+Desc)", "#1baf7a"),
     ("RF Regressor (ECFP4+Desc)", "#8e5bd0"),
     ("Control: MolWt alone", "#555555"),
@@ -431,18 +420,18 @@ plt.tight_layout()
 fig.savefig(FIG_DIR / f"{TARGET_LOW}_checkpoint1_baselines.png", dpi=150, bbox_inches="tight")
 plt.show()
 
-# Show positive-control ranks & top 10 non-approved repurposing candidates under Logistic Regression (ECFP4) and RF Regressor (ECFP4+Desc)
-approved_df["rank_lr_clf"] = approved_df["score_logistic_regression_ecfp4"].rank(ascending=False, method="min").astype(int)
-approved_df["rank_rf_reg"] = approved_df["score_rf_regressor_ecfp4_desc"].rank(ascending=False, method="min").astype(int)
+# Show positive-control ranks & top 10 non-approved repurposing candidates under RF Classifier, Max Tanimoto, and RF Regressor
 approved_df["rank_tanimoto"] = approved_df["score_max_tanimoto_ecfp4"].rank(ascending=False, method="min").astype(int)
+approved_df["rank_rf_clf"] = approved_df["score_rf_classifier_ecfp4_desc"].rank(ascending=False, method="min").astype(int)
+approved_df["rank_rf_reg"] = approved_df["score_rf_regressor_ecfp4_desc"].rank(ascending=False, method="min").astype(int)
 
-print("\\n=== Top 15 Positive Controls (Sorted by Leak-Free Logistic Regression Rank) ===")
-pos_view = approved_df[approved_df["is_positive_control"] == 1].sort_values("rank_lr_clf")
-display(pos_view[["pref_name", "molecule_chembl_id", "rank_tanimoto", "rank_lr_clf", "rank_rf_reg", "AD_max_tanimoto"]].head(15).round(3))
+print("\\n=== All 18 Positive Controls (Sorted by Leak-Free RF Classifier Rank) ===")
+pos_view = approved_df[approved_df["is_positive_control"] == 1].sort_values("rank_rf_clf")
+display(pos_view[["pref_name", "molecule_chembl_id", "rank_tanimoto", "rank_rf_clf", "rank_rf_reg", "AD_max_tanimoto"]].round(3))
 
-print("\\n=== Top 10 Non-Approved Repurposing Hypotheses (Leak-Free Logistic Regression) ===")
-cand_view = approved_df[approved_df["is_positive_control"] == 0].sort_values("rank_lr_clf")
-display(cand_view[["pref_name", "molecule_chembl_id", "first_approval", "rank_tanimoto", "rank_lr_clf", "rank_rf_reg", "AD_max_tanimoto"]].head(10).round(3))
+print("\\n=== Top 10 Non-Approved Repurposing Hypotheses (Leak-Free RF Classifier) ===")
+cand_view = approved_df[approved_df["is_positive_control"] == 0].sort_values("rank_rf_clf")
+display(cand_view[["pref_name", "molecule_chembl_id", "first_approval", "rank_tanimoto", "rank_rf_clf", "rank_rf_reg", "AD_max_tanimoto"]].head(10).round(3))
 
 approved_df.to_csv(PROC_DIR / f"{TARGET_LOW}_approved_ranked_checkpoint1.csv", index=False)
 print("Saved full ranked approved library to data/processed/.")
@@ -460,19 +449,21 @@ def main() -> None:
     parser.add_argument("--chembl_id", required=True)
     parser.add_argument("--uniprot_id", required=True)
     parser.add_argument("--ensembl_id", required=True)
+    parser.add_argument("--only-nb02", action="store_true", help="Only regenerate Notebook 02 without touching Notebook 01")
     args = parser.parse_args()
 
     nb_dir = Path("notebooks")
     nb_dir.mkdir(exist_ok=True)
 
-    nb1 = build_nb01(args.symbol, args.name, args.chembl_id, args.uniprot_id, args.ensembl_id)
-    nb2 = build_nb02(args.symbol, args.name, args.chembl_id)
+    if not args.only_nb02:
+        nb1 = build_nb01(args.symbol, args.name, args.chembl_id, args.uniprot_id, args.ensembl_id)
+        with open(nb_dir / "01_target_screening_and_dataset_check.ipynb", "w", encoding="utf-8") as f:
+            nbf.write(nb1, f)
 
-    with open(nb_dir / "01_target_screening_and_dataset_check.ipynb", "w", encoding="utf-8") as f:
-        nbf.write(nb1, f)
+    nb2 = build_nb02(args.symbol, args.name, args.chembl_id)
     with open(nb_dir / "02_checkpoint1_baselines.ipynb", "w", encoding="utf-8") as f:
         nbf.write(nb2, f)
-    print("Generated notebooks/01_target_screening_and_dataset_check.ipynb and 02_checkpoint1_baselines.ipynb")
+    print("Generated Notebook 02" + ("" if args.only_nb02 else " and Notebook 01"))
 
 
 if __name__ == "__main__":

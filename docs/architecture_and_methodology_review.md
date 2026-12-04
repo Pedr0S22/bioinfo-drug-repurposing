@@ -101,3 +101,22 @@ for sym, cid, ens in [("CDK2", "CHEMBL301", "ENSG00000123374"), ("CDK9", "CHEMBL
 - **No for the core pipeline and Checkpoint 1–2:** Project 7 is **ligand-based**—our QSAR models predict and rank approved drugs from molecular structures alone, without requiring the 3D protein structure.
 - **Optional plus in Week 3:** Once our best leak-free ligand-based models identify the **top 5–10 non-approved repurposing hypotheses**, we may optionally run **3D molecular docking** (e.g., AutoDock Vina using one of human AChE's 76 holo PDB co-crystal structures, such as `4M0E` or `4EY7`, first validated by re-docking the native co-crystallized ligand to RMSD < 2 Å) strictly as an **independent 3D structural sanity check** on the shortlist—not to rank the full 2,027-drug library.
 
+---
+
+## 5. Week 2 Feature-Engineering Plan — Adding Richer Descriptors & Fingerprints
+
+Right now Checkpoint 1 uses only **12 basic RDKit descriptors** + **ECFP4 (2,048 bits)**. Every feature family below has been **verified to run locally in our existing `.venv` (`rdkit==2026.9.2`) with zero extra downloads**, and each directly captures the **biophysics of AChE's binding pocket** (a deep, narrow ~20 Å **aromatic gorge** with a Catalytic Anionic Site at the bottom and a Peripheral Anionic Site at the entrance):
+
+| Feature Set | Size | How We Compute It (Verified Available) | Why It Matters Specifically for AChE |
+|---|---|---|---|
+| **Full RDKit 2D Descriptor Suite** *(drop `Ipc` to avoid float overflow + drop zero-variance/NaN cols)* | ~216 continuous features (after cleaning) | `rdkit.Chem.Descriptors._descList` (already in `.venv`) | Adds **partial-charge / electrostatic features** (`MaxPartialCharge`, `MinPartialCharge`, `PEOE_VSA*`, `EState_VSA*`) capturing cationic/basic nitrogens (cation–π binding in AChE's anionic site); **shape & elongation indices** (`Kappa1–3`, `BertzCT`, `Chi*`) capturing narrow gorge fit; **lipophilic/aromatic surface area** (`SlogP_VSA*`, `SMR_VSA*`); and **functional-group counters** (`fr_quatN`, `fr_piperdine`, `fr_amide`, `fr_ester`, `fr_bicyclic`) matching real AChE drug classes. |
+| **FCFP4 (Pharmacophore Morgan Fingerprint)** | 2,048 bits | `rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048, atomInvariantsGenerator=GetMorganFeatureAtomInvGen())` | **Best upgrade for scaffold hopping.** Unlike `ECFP4` (exact atom identities), `FCFP4` encodes **pharmacophore roles** (H-bond donor/acceptor, aromatic, positively ionizable, hydrophobic). Two completely different chemical scaffolds that place a positively charged nitrogen + aromatic ring at the same geometry look *different* in `ECFP4` but *similar* in `FCFP4`. |
+| **Atom Pair & Topological Torsion Fingerprints** | 2,048 bits each | `rdFingerprintGenerator.GetAtomPairGenerator()` & `GetTopologicalTorsionGenerator()` | Encodes **long-range 2D bond distances** between atom pairs—directly relevant for **dual-binding-site AChE inhibitors** (like donepezil and ambenonium) that simultaneously bridge the bottom Catalytic Anionic Site (CAS) and top Peripheral Anionic Site (PAS). |
+| **MACCS Structural Keys** | 167 bits | `rdkit.Chem.MACCSkeys.GenMACCSKeys()` | Compact, low-dimensional medicinal-chemistry substructure keys that are less prone to sparse-bit overfitting than 2,048-bit ECFP4. |
+| **ChemBERTa-77M-MLM Embeddings** *(optional Week 2)* | 384 continuous dims | Pretrained transformer (`DeepChem/ChemBERTa-77M-MLM`) via `uv sync --extra week2` (same `embed_clm` helper as Assignment 5) | Learned continuous SMILES representation pretrained on tens of millions of molecules; tests whether a chemical language model beats classical RDKit descriptors/fingerprints on scaffold splits and approved-drug enrichment. |
+
+> **Important methodological guardrails when adding features in Week 2:**
+> 1. **Fit all scalers, imputers, and variance/correlation filters strictly on the training split** (never on test or approved drugs) to prevent preprocessing leakage.
+> 2. **Watch the curse of dimensionality:** Compare each feature block cleanly in an ablation table (`ECFP4`, `FCFP4`, `216 RDKit Desc`, `ECFP4+FCFP4+Desc`, `ChemBERTa`) on the **exact same Bemis–Murcko scaffold split and 3-tier leakage protocol**—never assume more features automatically improve scaffold generalization!
+
+

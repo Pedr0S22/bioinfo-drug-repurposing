@@ -1,12 +1,11 @@
 """Ranking and virtual screening evaluation metrics.
 
-Reuses Assignment 5 Task C (`enrichment_factor`) and adds BEDROC, PR-AUC, ROC-AUC, and rank summaries.
+Reuses Assignment 5 Task C (`enrichment_factor`) and adds PR-AUC, ROC-AUC, and rank summaries.
 """
 
 from __future__ import annotations
 
 import numpy as np
-import pandas as pd
 from sklearn.metrics import average_precision_score, roc_auc_score
 
 
@@ -27,37 +26,6 @@ def enrichment_factor(
     order = np.argsort(-s if higher_is_better else s, kind="stable")
     hits_in_top = int(a[order[:k]].sum())
     return float((hits_in_top / k) / (total_actives / n))
-
-
-def bedroc_score(
-    scores: np.ndarray | list[float],
-    is_active: np.ndarray | list[int] | list[bool],
-    alpha: float = 20.0,
-    higher_is_better: bool = True,
-) -> float:
-    """Boltzmann-Enhanced Discrimination of ROC (Truchon & Bayly, 2007), bounded in [0, 1]."""
-    s = np.asarray(scores, dtype=float)
-    a = np.asarray(is_active, dtype=int)
-    n = len(s)
-    n_act = int(a.sum())
-    if n == 0 or n_act == 0 or n_act == n:
-        return float("nan")
-
-    order = np.argsort(-s if higher_is_better else s, kind="stable")
-    ranks = np.where(a[order] == 1)[0] + 1  # 1-indexed ranks
-    ra = n_act / n
-    rie_sum = np.sum(np.exp(-alpha * ranks / n))
-    rie_min = (1.0 - np.exp(-alpha * ra)) / (ra * (np.exp(alpha / n) - 1.0)) * np.exp(-alpha * (1.0 - ra))
-    rie_max = (1.0 - np.exp(-alpha * ra)) / (ra * (np.exp(alpha / n) - 1.0))
-    # Standard exact formula via RIE:
-    factor = (1.0 - np.exp(-alpha)) / (np.exp(alpha / n) - 1.0)
-    rie = rie_sum / (ra * factor)
-    rie_max_exact = (1.0 - np.exp(-alpha * ra)) / (ra * (1.0 - np.exp(-alpha)))
-    rie_min_exact = (1.0 - np.exp(alpha * ra)) / (ra * (1.0 - np.exp(alpha)))
-    denom = rie_max_exact - rie_min_exact
-    if denom == 0:
-        return float("nan")
-    return float(np.clip((rie - rie_min_exact) / denom, 0.0, 1.0))
 
 
 def positive_control_rank_summary(
@@ -109,7 +77,6 @@ def evaluate_ranking(
         "PR_AUC": float(average_precision_score(a, s_dir)) if 0 < a.sum() < len(a) else float("nan"),
         "EF@1%": enrichment_factor(s, a, fraction=0.01, higher_is_better=higher_is_better),
         "EF@5%": enrichment_factor(s, a, fraction=0.05, higher_is_better=higher_is_better),
-        "BEDROC20": bedroc_score(s, a, alpha=20.0, higher_is_better=higher_is_better),
     }
     res.update(positive_control_rank_summary(s, a, higher_is_better=higher_is_better))
     return res

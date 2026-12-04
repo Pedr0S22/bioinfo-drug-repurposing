@@ -77,31 +77,25 @@ Reusing Assignment 5 Task A (`curate_activity`, salt stripping + charge neutrali
 | Formulation | Model | Random Split | Bemis–Murcko Scaffold Split | Key Takeaway |
 |---|---|---|---|---|
 | Classification | Max Tanimoto (ECFP4) | ROC `0.900 ± 0.008` · PR `0.926 ± 0.006` | **ROC `0.844` · PR `0.895`** | Strong similarity baseline; drops -0.056 on unseen scaffolds |
-| Classification | Logistic Regression (ECFP4) | ROC `0.935 ± 0.004` · PR `0.955 ± 0.005` | **ROC `0.862` · PR `0.909`** | Linear baseline beats Tanimoto internally |
 | Classification | RF Classifier (ECFP4+Desc) | ROC `0.960 ± 0.006` · PR `0.974 ± 0.006` | **ROC `0.900 ± 0.002` · PR `0.938 ± 0.002`** | Best internal classifier |
-| Regression (`pIC50`) | RF Regressor (ECFP4) | $R^2$ `0.705 ± 0.020` · MAE `0.511` | **$R^2$ `0.462 ± 0.002` · MAE `0.777`** | Substantial drop on novel scaffolds |
-| Regression (`pIC50`) | RF Regressor (RDKit Desc) | $R^2$ `0.526 ± 0.011` · MAE `0.672` | **$R^2$ `0.275 ± 0.003` · MAE `0.914`** | Physicochemical descriptors alone underperform ECFP4 |
-| Regression (`pIC50`) | RF Regressor (ECFP4+Desc) | $R^2$ `0.713 ± 0.020` · MAE `0.507` | **$R^2$ `0.488 ± 0.003` · MAE `0.762`** | Combining ECFP4 + descriptors beats either alone |
+| Regression (`pIC50`) | RF Regressor (ECFP4+Desc) | $R^2$ `0.713 ± 0.020` · MAE `0.507` | **$R^2$ `0.488 ± 0.003` · MAE `0.762`** | Regression comparator; substantial drop on novel scaffolds |
 
 ### B. Approved-Drug Ranking: **Leak-Free (Exact)** Primary Results (`n = 2,027` drugs, `18` positive controls)
 
-| Formulation | Method | ROC-AUC | PR-AUC | EF@1% | EF@5% | BEDROC20 | Median Rank | % in Top 5% |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| Control | **MolWt alone** | 0.378 | 0.007 | **0.00** | **0.00** | 0.018 | 1,440.0 | 0.0% |
-| Classification | **Max Tanimoto (ECFP4)** | **0.847** | **0.467** | **48.26** | **13.25** | **0.654** | **21.0** | **66.7%** |
-| Classification | Logistic Regression (ECFP4) | 0.654 | 0.021 | 5.36 | 3.31 | 0.149 | 635.0 | 16.7% |
-| Classification | **RF Classifier (ECFP4+Desc)** | 0.631 | 0.247 | 27.88 ± 2.14 | **9.27 ± 1.13** | 0.426 ± 0.034 | 154.5 | **46.7%** |
-| Regression | RF Regressor (ECFP4) | 0.540 | 0.133 | 16.09 ± 0.00 | 3.53 ± 0.44 | 0.198 ± 0.004 | 812.8 | 17.8% |
-| Regression | RF Regressor (RDKit Desc) | 0.589 | 0.032 | 5.36 ± 0.00 | 4.42 ± 0.00 | 0.178 ± 0.007 | 700.2 | 22.2% |
-| Regression | **RF Regressor (ECFP4+Desc)** | 0.613 | 0.200 | 19.30 ± 2.63 | **7.07 ± 0.88** | 0.322 ± 0.026 | 522.9 | **35.6%** |
+| Formulation | Method | ROC-AUC | PR-AUC | EF@1% | EF@5% | Median Rank | % in Top 5% |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Control | **MolWt alone** | 0.378 | 0.007 | **0.00** | **0.00** | 1,440.0 | 0.0% |
+| Classification | **Max Tanimoto (ECFP4)** | **0.847** | **0.467** | **48.26** | **13.25** | **21.0** | **66.7%** |
+| Classification | **RF Classifier (ECFP4+Desc)** | 0.631 | 0.247 | 27.88 ± 2.14 | **9.27 ± 1.13** | 154.5 | **46.7%** |
+| Regression | **RF Regressor (ECFP4+Desc)** | 0.613 | 0.200 | 19.30 ± 2.63 | **7.07 ± 0.88** | 522.9 | **35.6%** |
 
-### C. Quantified Leakage Inflation (3-Tier Ablation on `EF@5%` / `BEDROC20`)
+### C. Quantified Leakage Inflation (3-Tier Ablation on `EF@5%` / `PR-AUC`)
 
 | Method | 1. Naive (Leaky) | 2. Leak-Free (Exact) | 3. Strict (`Tanimoto < 0.85`) | Inflation Observed |
 |---|---:|---:|---:|---|
-| Max Tanimoto (ECFP4) | EF@5% `15.46` · BEDROC `0.723` | EF@5% `13.25` · BEDROC `0.654` | EF@5% `13.25` · BEDROC `0.651` | +2.21 EF@5% / +0.070 BEDROC from exact leakage |
-| RF Classifier (ECFP4+Desc) | EF@5% `11.48` · BEDROC `0.546` | EF@5% `9.27` · BEDROC `0.426` | EF@5% `9.05` · BEDROC `0.420` | +2.21 EF@5% / +0.120 BEDROC from exact leakage |
-| RF Regressor (ECFP4+Desc) | EF@5% `8.61` · BEDROC `0.392` | EF@5% `7.07` · BEDROC `0.322` | EF@5% `6.18` · BEDROC `0.291` | +2.43 EF@5% / +0.101 BEDROC (14/18 pos controls leaked!) |
+| Max Tanimoto (ECFP4) | EF@5% `15.46` · EF@1% `48.26` | EF@5% `13.25` · EF@1% `48.26` | EF@5% `13.25` · EF@1% `48.26` | +2.21 EF@5% from exact leakage |
+| RF Classifier (ECFP4+Desc) | EF@5% `11.48` · PR-AUC `0.325` | EF@5% `9.27` · PR-AUC `0.247` | EF@5% `9.05` · PR-AUC `0.227` | +2.21 EF@5% / +0.078 PR-AUC from exact leakage |
+| RF Regressor (ECFP4+Desc) | EF@5% `8.61` · PR-AUC `0.204` | EF@5% `7.07` · PR-AUC `0.200` | EF@5% `6.18` · PR-AUC `0.191` | +2.43 EF@5% (14/18 pos controls leaked!) |
 
 ### D. Key Early Interpretations (Ready for Checkpoint 1 Q&A)
 1. **No size bias:** `MolWt` alone scores `EF@5% = 0.00` and `ROC-AUC = 0.378`, proving enrichment comes from genuine pharmacophoric signal.

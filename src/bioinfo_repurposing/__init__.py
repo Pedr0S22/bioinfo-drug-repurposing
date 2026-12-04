@@ -20,7 +20,6 @@ from .features import (
     scaffold_split,
 )
 from .metrics import (
-    bedroc_score,
     enrichment_factor,
     evaluate_ranking,
     positive_control_rank_summary,
@@ -43,7 +42,6 @@ __all__ = [
     "descriptors",
     "max_tanimoto_similarity",
     "enrichment_factor",
-    "bedroc_score",
     "positive_control_rank_summary",
     "evaluate_ranking",
 ]
